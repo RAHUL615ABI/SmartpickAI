@@ -1,5 +1,5 @@
 
-const API_URL = "http://127.0.0.1:8001";
+const API_URL = "https://smartpick-ai-backend.onrender.com";
 
 let authToken = sessionStorage.getItem("smartpickAccessToken");
 let currentUser = null;
