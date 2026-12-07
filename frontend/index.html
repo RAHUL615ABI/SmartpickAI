@@ -1,0 +1,801 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartPick AI - Warehouse Management</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<section id="authScreen" class="auth-screen">
+    <form id="authForm" class="auth-card">
+        <div class="brand-icon">SP</div>
+        <p class="eyebrow">SMARTPICK AI</p>
+        <h1 id="authTitle">Sign in</h1>
+        <p id="authDescription" class="muted">Use your warehouse account to continue.</p>
+        <label for="authUsername">Username</label>
+        <input id="authUsername" name="username" autocomplete="username" required minlength="3" maxlength="32">
+        <label for="authPassword">Password</label>
+        <input id="authPassword" name="password" type="password" autocomplete="current-password" required minlength="1" maxlength="128">
+        <button id="authSubmit" class="primary-button auth-submit" type="submit">Sign in</button>
+        <div id="authMessage" class="inline-message" role="status"></div>
+    </form>
+</section>
+
+<div class="app-shell hidden" id="appRoot">
+
+    <aside class="sidebar" id="sidebar">
+        <div class="brand">
+            <div class="brand-icon">SP</div>
+            <div>
+                <h2>SmartPick AI</h2>
+                <span>WAREHOUSE SYSTEM</span>
+            </div>
+        </div>
+
+        <div class="nav-heading">WORKSPACE</div>
+
+        <nav class="navigation">
+            <button class="nav-link active" data-page="dashboard" data-roles="admin">
+                <span>▦</span> Dashboard
+            </button>
+            <button class="nav-link" data-page="orders" data-roles="admin,picker">
+                <span>＋</span> Customer Orders
+            </button>
+            <button class="nav-link" data-page="route" data-roles="admin,picker">
+                <span>⇢</span> Route Optimization
+            </button>
+            <button class="nav-link" data-page="picking" data-roles="admin,picker">
+                <span>▣</span> Barcode Picking
+            </button>
+            <button class="nav-link" data-page="summary" data-roles="admin,picker">
+                <span>☑</span> Picking Summary
+            </button>
+            <button class="nav-link" data-page="history" data-roles="admin,picker">
+                <span>◷</span> Order History
+            </button>
+            <button class="nav-link" data-page="inventory" data-roles="admin">
+                <span>▤</span> Inventory
+            </button>
+            <button class="nav-link" data-page="reports" data-roles="admin">
+                <span>▥</span> Reports
+            </button>
+            <button class="nav-link" data-page="forecasting" data-roles="admin">
+                <span>AI</span> Demand Forecast
+            </button>
+            <button class="nav-link" data-page="replenishment" data-roles="admin,stock_filler">
+                <span>↻</span> Replenishment
+            </button>
+            <button class="nav-link" data-page="users" data-roles="admin">
+                <span>♙</span> User Accounts
+            </button>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="status-dot"></div>
+            Backend connection
+            <strong id="connectionStatus">Checking...</strong>
+        </div>
+    </aside>
+
+    <div class="main-area">
+        <header class="topbar">
+            <button id="menuToggle" class="menu-toggle">☰</button>
+            <div>
+                <h2 id="pageTitle">Dashboard</h2>
+                <p id="pageSubtitle">Warehouse overview and activity</p>
+            </div>
+            <div class="topbar-right">
+                <span class="system-label">SMARTPICK AI</span>
+                <span id="currentUserLabel" class="current-user-label"></span>
+                <span class="user-avatar">WH</span>
+                <button id="logoutButton" class="secondary-button logout-button" type="button">Sign out</button>
+            </div>
+        </header>
+
+        <main class="content">
+
+            <!-- DASHBOARD -->
+            <section class="page active" id="page-dashboard">
+                <div class="welcome-row">
+                    <div>
+                        <h1>Warehouse Dashboard</h1>
+                        <p>Monitor your warehouse picking operations.</p>
+                    </div>
+                    <button class="primary-button" data-go="orders">
+                        + Create New Order
+                    </button>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <span>Total Orders</span>
+                        <strong id="dashOrders">0</strong>
+                        <small>All recorded orders</small>
+                    </div>
+                    <div class="stat-card">
+                        <span>Completed Orders</span>
+                        <strong id="dashCompleted">0</strong>
+                        <small>Successfully completed</small>
+                    </div>
+                    <div class="stat-card">
+                        <span>Pending Orders</span>
+                        <strong id="dashPending">0</strong>
+                        <small>Waiting to be picked</small>
+                    </div>
+                    <div class="stat-card">
+                        <span>Picking Progress</span>
+                        <strong id="dashPercentage">0%</strong>
+                        <small>Overall completion</small>
+                    </div>
+                </div>
+
+                <div class="content-grid">
+                    <div class="panel">
+                        <div class="panel-heading">
+                            <div>
+                                <h3>Current Picking Progress</h3>
+                                <p>Progress for the active order</p>
+                            </div>
+                            <span class="status-pill" id="dashboardOrderStatus">No active order</span>
+                        </div>
+                        <div class="progress-track">
+                            <div class="progress-fill" id="dashProgressBar"></div>
+                        </div>
+                        <div class="progress-label">
+                            <span id="dashPicked">0 picked</span>
+                            <span id="dashTotal">0 total</span>
+                        </div>
+                        <button class="secondary-button" data-go="picking">
+                            Open Picking Workspace
+                        </button>
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel-heading">
+                            <div>
+                                <h3>Low Stock Alerts</h3>
+                                <p>Products requiring attention</p>
+                            </div>
+                        </div>
+                        <div id="dashboardLowStock" class="stack-list">
+                            Loading...
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-heading">
+                        <div>
+                            <h3>Recent Orders</h3>
+                            <p>Latest warehouse orders</p>
+                        </div>
+                        <button class="text-button" data-go="history">View all</button>
+                    </div>
+                    <div id="dashboardRecentOrders" class="stack-list">
+                        No orders yet.
+                    </div>
+                </div>
+            </section>
+
+            <!-- CUSTOMER ORDERS -->
+            <section class="page" id="page-orders">
+                <div class="page-intro">
+                    <h1>Customer Orders</h1>
+                    <p>Enter customer order details to create a warehouse picking task.</p>
+                </div>
+
+                <div class="panel narrow-panel">
+                    <h3>Create New Order</h3>
+                    <p class="muted">Enter the order in JSON format.</p>
+
+                    <label for="orderInput">Order JSON</label>
+                    <textarea id="orderInput" class="code-input" spellcheck="false">{
+  "items": [
+    {"sku": "SKU001", "quantity": 2},
+    {"sku": "SKU002", "quantity": 1},
+    {"sku": "SKU003", "quantity": 1}
+  ]
+}</textarea>
+
+                    <div class="button-row">
+                        <button class="primary-button" id="processButton">
+                            Process Customer Order
+                        </button>
+                    </div>
+                    <div id="orderMessage" class="inline-message"></div>
+                </div>
+
+                <div class="panel">
+                    <h3>Order Processing Instructions</h3>
+                    <ol class="instruction-list">
+                        <li>Enter the product SKUs and quantities.</li>
+                        <li>Click Process Customer Order.</li>
+                        <li>Review the optimized route.</li>
+                        <li>Continue to Barcode Picking.</li>
+                    </ol>
+                </div>
+            </section>
+
+            <!-- ROUTE OPTIMIZATION -->
+            <section class="page" id="page-route">
+                <div class="page-intro">
+                    <h1>Route Optimization</h1>
+                    <p>Follow the optimized warehouse picking sequence.</p>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-heading">
+                        <div>
+                            <h3>Optimized Picking Route</h3>
+                            <p id="routeOrderLabel">Create an order to generate a route.</p>
+                        </div>
+                        <span class="status-pill" id="routeStatus">Waiting</span>
+                    </div>
+                    <div id="routeList" class="route-list">
+                        <p class="empty-state">Your optimized route will appear here after order creation.</p>
+                    </div>
+                    <button class="primary-button" data-go="picking">
+                        Continue to Barcode Picking →
+                    </button>
+                </div>
+
+                <div class="panel">
+                    <h3>Warehouse Location Map</h3>
+                    <p class="muted">The next required product location is highlighted.</p>
+                    <div class="warehouse-map">
+                        <div class="warehouse-aisle" id="aisle-A">
+                            <h4>AISLE A</h4>
+                            <div class="rack">Rack 1
+                                <div class="bin-container">
+                                    <span class="bin" id="bin-A-1-1">1</span>
+                                    <span class="bin" id="bin-A-1-2">2</span>
+                                    <span class="bin" id="bin-A-1-3">3</span>
+                                    <span class="bin" id="bin-A-1-4">4</span>
+                                </div>
+                            </div>
+                            <div class="rack">Rack 2
+                                <div class="bin-container">
+                                    <span class="bin" id="bin-A-2-1">1</span>
+                                    <span class="bin" id="bin-A-2-2">2</span>
+                                    <span class="bin" id="bin-A-2-3">3</span>
+                                    <span class="bin" id="bin-A-2-4">4</span>
+                                </div>
+                            </div>
+                            <div class="rack">Rack 3
+                                <div class="bin-container">
+                                    <span class="bin" id="bin-A-3-1">1</span>
+                                    <span class="bin" id="bin-A-3-2">2</span>
+                                    <span class="bin" id="bin-A-3-3">3</span>
+                                    <span class="bin" id="bin-A-3-4">4</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="warehouse-aisle" id="aisle-B">
+                            <h4>AISLE B</h4>
+                            <div class="rack">Rack 1
+                                <div class="bin-container">
+                                    <span class="bin" id="bin-B-1-1">1</span>
+                                    <span class="bin" id="bin-B-1-2">2</span>
+                                    <span class="bin" id="bin-B-1-3">3</span>
+                                    <span class="bin" id="bin-B-1-4">4</span>
+                                </div>
+                            </div>
+                            <div class="rack">Rack 2
+                                <div class="bin-container">
+                                    <span class="bin" id="bin-B-2-1">1</span>
+                                    <span class="bin" id="bin-B-2-2">2</span>
+                                    <span class="bin" id="bin-B-2-3">3</span>
+                                    <span class="bin" id="bin-B-2-4">4</span>
+                                </div>
+                            </div>
+                            <div class="rack">Rack 3
+                                <div class="bin-container">
+                                    <span class="bin" id="bin-B-3-1">1</span>
+                                    <span class="bin" id="bin-B-3-2">2</span>
+                                    <span class="bin" id="bin-B-3-3">3</span>
+                                    <span class="bin" id="bin-B-3-4">4</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="warehouse-aisle" id="aisle-C">
+                            <h4>AISLE C</h4>
+                            <div class="rack">Rack 1
+                                <div class="bin-container">
+                                    <span class="bin" id="bin-C-1-1">1</span>
+                                    <span class="bin" id="bin-C-1-2">2</span>
+                                    <span class="bin" id="bin-C-1-3">3</span>
+                                    <span class="bin" id="bin-C-1-4">4</span>
+                                </div>
+                            </div>
+                            <div class="rack">Rack 2
+                                <div class="bin-container">
+                                    <span class="bin" id="bin-C-2-1">1</span>
+                                    <span class="bin" id="bin-C-2-2">2</span>
+                                    <span class="bin" id="bin-C-2-3">3</span>
+                                    <span class="bin" id="bin-C-2-4">4</span>
+                                </div>
+                            </div>
+                            <div class="rack">Rack 3
+                                <div class="bin-container">
+                                    <span class="bin" id="bin-C-3-1">1</span>
+                                    <span class="bin" id="bin-C-3-2">2</span>
+                                    <span class="bin" id="bin-C-3-3">3</span>
+                                    <span class="bin" id="bin-C-3-4">4</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="warehouse-aisle" id="aisle-D">
+                            <h4>AISLE D</h4>
+                            <div class="rack">Rack 1
+                                <div class="bin-container">
+                                    <span class="bin" id="bin-D-1-1">1</span>
+                                    <span class="bin" id="bin-D-1-2">2</span>
+                                    <span class="bin" id="bin-D-1-3">3</span>
+                                    <span class="bin" id="bin-D-1-4">4</span>
+                                </div>
+                            </div>
+                            <div class="rack">Rack 2
+                                <div class="bin-container">
+                                    <span class="bin" id="bin-D-2-1">1</span>
+                                    <span class="bin" id="bin-D-2-2">2</span>
+                                    <span class="bin" id="bin-D-2-3">3</span>
+                                    <span class="bin" id="bin-D-2-4">4</span>
+                                </div>
+                            </div>
+                            <div class="rack">Rack 3
+                                <div class="bin-container">
+                                    <span class="bin" id="bin-D-3-1">1</span>
+                                    <span class="bin" id="bin-D-3-2">2</span>
+                                    <span class="bin" id="bin-D-3-3">3</span>
+                                    <span class="bin" id="bin-D-3-4">4</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- BARCODE PICKING -->
+            <section class="page" id="page-picking">
+                <div class="page-intro">
+                    <h1>Barcode Picking</h1>
+                    <p>Scan each product to confirm it has been picked.</p>
+                </div>
+
+                <div class="active-order-banner">
+                    <div>
+                        <span>ACTIVE ORDER</span>
+                        <strong id="currentOrderId">No active order</strong>
+                    </div>
+                    <div>
+                        <span>PICKING PROGRESS</span>
+                        <strong id="pickingProgressLabel">0%</strong>
+                    </div>
+                </div>
+
+                <div class="content-grid">
+                    <div class="panel">
+                        <h3>Barcode Scanner</h3>
+                        <p class="muted">Allow camera access and scan a product barcode.</p>
+                        <div id="reader"></div>
+                        <div class="button-row">
+                            <button class="primary-button" id="startScanner">Start Scanner</button>
+                            <button class="secondary-button" id="stopScanner">Stop Scanner</button>
+                        </div>
+                        <div id="scanResult" class="inline-message">
+                            Waiting for barcode scan...
+                        </div>
+                    </div>
+
+                    <div class="panel next-item-panel" id="nextItemPanel">
+                        <span class="eyebrow">NEXT ITEM TO PICK</span>
+                        <h2 id="nextProductName">Waiting for order...</h2>
+                        <div class="location-grid">
+                            <div><span>AISLE</span><strong id="nextAisle">-</strong></div>
+                            <div><span>RACK</span><strong id="nextRack">-</strong></div>
+                            <div><span>BIN</span><strong id="nextBin">-</strong></div>
+                        </div>
+                        <p>Quantity to collect: <strong id="nextQuantity">-</strong></p>
+                        <p id="nextInstruction" class="muted">Create an order to begin.</p>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-heading">
+                        <div>
+                            <h3>Picking Instructions</h3>
+                            <p>Scan the correct item to update its progress.</p>
+                        </div>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="progressBar"></div>
+                    </div>
+                    <p id="progressText" class="muted">0% Completed</p>
+                    <div id="pickingList" class="stack-list">
+                        <p class="empty-state">Create an order to see picking instructions.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PICKING SUMMARY -->
+            <section class="page" id="page-summary">
+                <div class="page-intro">
+                    <h1>Picking Summary</h1>
+                    <p>Review the current order's picking completion.</p>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-card"><span>Order ID</span><strong id="summaryOrderId">-</strong></div>
+                    <div class="stat-card"><span>Total Units</span><strong id="summaryTotal">0</strong></div>
+                    <div class="stat-card"><span>Picked Units</span><strong id="summaryPicked">0</strong></div>
+                    <div class="stat-card"><span>Pending Units</span><strong id="summaryPending">0</strong></div>
+                </div>
+                <div class="panel">
+                    <h3>Order Item Summary</h3>
+                    <div id="summaryList" class="stack-list">
+                        <p class="empty-state">No active order.</p>
+                    </div>
+                    <div class="button-row">
+                        <button class="secondary-button" data-go="picking">← Back to Picking</button>
+                        <button class="primary-button" data-go="history">View Order History →</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ORDER HISTORY -->
+            <section class="page" id="page-history">
+                <div class="page-intro">
+                    <h1>Order History</h1>
+                    <p>View previous orders and resume unfinished picking tasks.</p>
+                </div>
+                <div class="panel">
+                    <div class="panel-heading">
+                        <h3>All Orders</h3>
+                        <button class="secondary-button" id="refreshHistory">Refresh</button>
+                    </div>
+                    <div id="orderHistory" class="stack-list">
+                        Loading orders...
+                    </div>
+                    <div id="orderDetails"></div>
+                </div>
+            </section>
+
+            <!-- INVENTORY -->
+            <section class="page" id="page-inventory">
+                <div class="page-intro">
+                    <h1>Inventory Management</h1>
+                    <p>Monitor warehouse stock and restock products.</p>
+                </div>
+                <div class="content-grid">
+                    <div class="panel">
+                        <h3>Current Inventory</h3>
+                        <div id="inventoryList" class="stack-list">Loading inventory...</div>
+                    </div>
+                    <div class="panel">
+                        <h3>Low Stock Alerts</h3>
+                        <div id="lowStockAlerts" class="stack-list">Checking stock...</div>
+                    </div>
+                </div>
+                <div class="panel narrow-panel">
+                    <h3>Restock Product</h3>
+                    <label for="restockSku">Product SKU</label>
+                    <input id="restockSku" placeholder="Example: SKU001">
+                    <label for="restockQuantity">Quantity to add</label>
+                    <input id="restockQuantity" type="number" min="1" placeholder="Enter quantity">
+                    <button class="primary-button" id="restockButton">Restock Inventory</button>
+                </div>
+            </section>
+
+            <!-- REPORTS -->
+            <section class="page" id="page-reports">
+                <div class="page-intro">
+                    <h1>Picking Reports</h1>
+                    <p>Warehouse order and picking performance.</p>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-card"><span>Total Orders</span><strong id="reportTotalOrders">0</strong></div>
+                    <div class="stat-card"><span>Completed Orders</span><strong id="reportCompletedOrders">0</strong></div>
+                    <div class="stat-card"><span>Pending Orders</span><strong id="reportPendingOrders">0</strong></div>
+                    <div class="stat-card"><span>Partially Picked</span><strong id="reportPartialOrders">0</strong></div>
+                    <div class="stat-card"><span>Total Items</span><strong id="reportTotalItems">0</strong></div>
+                    <div class="stat-card"><span>Picked Items</span><strong id="reportPickedItems">0</strong></div>
+                    <div class="stat-card"><span>Pending Items</span><strong id="reportPendingItems">0</strong></div>
+                    <div class="stat-card"><span>Picking Percentage</span><strong id="reportPickingPercentage">0%</strong></div>
+                    <div class="stat-card"><span>Replenishment Tasks</span><strong id="reportReplenishmentTasks">0</strong></div>
+                    <div class="stat-card"><span>Completed Refills</span><strong id="reportCompletedRefills">0</strong></div>
+                    <div class="stat-card"><span>Units Replenished</span><strong id="reportReplenishedUnits">0</strong></div>
+                </div>
+                <div class="panel">
+                    <h3>Report Information</h3>
+                    <p class="muted">These figures are calculated from orders and picks recorded by the backend.</p>
+                    <button class="secondary-button" id="refreshReports">Refresh Reports</button>
+                </div>
+            </section>
+
+            <!-- AI DEMAND FORECASTING -->
+            <section class="page" id="page-forecasting">
+                <div class="page-intro forecast-page-heading">
+                    <div>
+                        <h1>AI Demand Forecast</h1>
+                        <p>Statistical demand forecasts and manager-approved replenishment recommendations.</p>
+                    </div>
+                    <div class="button-row">
+                        <button class="secondary-button" id="backfillForecastDemand" type="button">Sync Historical Demand</button>
+                        <button class="primary-button" id="generateForecast" type="button">Generate Forecast</button>
+                    </div>
+                </div>
+                <div id="forecastMessage" class="inline-message" role="status"></div>
+                <div class="panel forecast-definition">
+                    <strong>Demand source</strong>
+                    <p id="forecastDataDefinition" class="muted">Units picked for orders marked COMPLETED, grouped by the order's created date. Today's demand is cumulative so far.</p>
+                    <p id="forecastRunLabel" class="muted">No forecast has been generated.</p>
+                </div>
+
+                <div class="stats-grid forecast-stats-grid">
+                    <div class="stat-card"><span>Products with Forecasts</span><strong id="forecastReadyCount">0</strong><small>Based on available history</small></div>
+                    <div class="stat-card"><span>Insufficient History</span><strong id="forecastInsufficientCount">0</strong><small>No prediction shown</small></div>
+                    <div class="stat-card"><span>Products at Risk</span><strong id="forecastRiskCount">0</strong><small>Medium or higher risk</small></div>
+                    <div class="stat-card"><span>Increasing Demand</span><strong id="forecastTrendCount">0</strong><small>Compared with prior demand</small></div>
+                    <div class="stat-card"><span>Pending Recommendations</span><strong id="forecastPendingCount">0</strong><small>Manager review required</small></div>
+                    <div class="stat-card"><span>Forecast Confidence</span><strong id="forecastConfidence">—</strong><small id="forecastAccuracy">Accuracy: not enough data yet</small></div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-heading">
+                        <div>
+                            <h3>Product Forecasts</h3>
+                            <p>Review demand, inventory risk, and proposed refill quantities.</p>
+                        </div>
+                    </div>
+                    <div class="forecast-filters">
+                        <div>
+                            <label for="forecastSearch">Product search</label>
+                            <input id="forecastSearch" type="search" placeholder="Search product name or barcode">
+                        </div>
+                        <div>
+                            <label for="forecastSkuFilter">SKU</label>
+                            <input id="forecastSkuFilter" type="search" placeholder="Filter by SKU">
+                        </div>
+                        <div>
+                            <label for="forecastRiskFilter">Stockout risk</label>
+                            <select id="forecastRiskFilter">
+                                <option value="ALL">All risks</option>
+                                <option value="CRITICAL">Critical</option>
+                                <option value="HIGH">High</option>
+                                <option value="MEDIUM">Medium</option>
+                                <option value="LOW">Low</option>
+                                <option value="NO DEMAND DATA">No demand data</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="forecastPeriod">Forecast period</label>
+                            <select id="forecastPeriod">
+                                <option value="7">Next 7 days</option>
+                                <option value="14">Next 14 days</option>
+                                <option value="30" selected>Next 30 days</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="table-scroll">
+                        <table class="forecast-table">
+                            <thead>
+                                <tr>
+                                    <th>Product / SKU</th>
+                                    <th>Stock</th>
+                                    <th>Forecast</th>
+                                    <th>Stockout</th>
+                                    <th>Risk</th>
+                                    <th>Suggested Refill</th>
+                                    <th>Method / Confidence</th>
+                                </tr>
+                            </thead>
+                            <tbody id="forecastProductsBody">
+                                <tr><td colspan="7" class="empty-state">Loading forecasts...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="content-grid forecast-chart-grid">
+                    <div class="panel">
+                        <div class="panel-heading">
+                            <div>
+                                <h3>Daily Demand</h3>
+                                <p id="forecastDailyChartLabel">Select a product to see actual and forecast demand.</p>
+                            </div>
+                        </div>
+                        <canvas id="forecastDailyChart" class="forecast-chart" aria-label="Daily historical and predicted demand chart"></canvas>
+                    </div>
+                    <div class="panel">
+                        <div class="panel-heading">
+                            <div>
+                                <h3>Weekly Demand Trend</h3>
+                                <p>Historical and forecast quantities grouped by week.</p>
+                            </div>
+                        </div>
+                        <canvas id="forecastWeeklyChart" class="forecast-chart" aria-label="Weekly historical and predicted demand chart"></canvas>
+                    </div>
+                </div>
+                <div class="panel">
+                    <div class="panel-heading">
+                        <div>
+                            <h3>Selected Product Details</h3>
+                            <p id="forecastDetailHeading">Choose a product from the forecast table.</p>
+                        </div>
+                    </div>
+                    <div id="forecastProductDetail" class="forecast-detail muted">Product forecast details will appear here.</div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-heading">
+                        <div>
+                            <h3>Replenishment Recommendations</h3>
+                            <p>Approval creates an assigned Stock Filler task; it does not change inventory.</p>
+                        </div>
+                        <button class="secondary-button" id="refreshForecastRecommendations" type="button">Refresh</button>
+                    </div>
+                    <div id="forecastRecommendationList" class="stack-list">
+                        <p class="empty-state">No pending recommendations.</p>
+                    </div>
+                </div>
+
+                <div class="content-grid">
+                    <div class="panel">
+                        <div class="panel-heading">
+                            <h3>Forecast Run History</h3>
+                            <button class="secondary-button" id="refreshForecastHistory" type="button">Refresh</button>
+                        </div>
+                        <div id="forecastHistoryList" class="stack-list">No runs yet.</div>
+                    </div>
+                    <form id="forecastSettingsForm" class="panel forecast-settings">
+                        <h3>Forecast Settings</h3>
+                        <p class="muted">Settings control future runs; generate a forecast after saving.</p>
+                        <div class="settings-grid">
+                            <label>Minimum history days<input id="forecastMinimumHistory" type="number" min="1" max="90" required></label>
+                            <label>Minimum demand days<input id="forecastMinimumDemand" type="number" min="1" max="90" required></label>
+                            <label>Weighted average window<input id="forecastWeightedWindow" type="number" min="1" max="90" required></label>
+                            <label>Weekday minimum weeks<input id="forecastWeekdayWeeks" type="number" min="1" max="52" required></label>
+                            <label>Replenishment target horizon
+                                <select id="forecastWindowDays">
+                                    <option value="7">7 days</option>
+                                    <option value="14">14 days</option>
+                                    <option value="30" selected>30 days</option>
+                                </select>
+                            </label>
+                            <label>Supplier lead time (days)<input id="forecastLeadTime" type="number" min="1" max="90" required></label>
+                            <label>Safety stock (days)<input id="forecastSafetyDays" type="number" min="0" max="90" required></label>
+                            <label>Refresh interval (hours)<input id="forecastRefreshHours" type="number" min="1" max="168" required></label>
+                            <label>Critical risk threshold (days)<input id="forecastCriticalDays" type="number" min="1" required></label>
+                            <label>High risk threshold (days)<input id="forecastHighDays" type="number" min="1" required></label>
+                            <label>Medium risk threshold (days)<input id="forecastMediumDays" type="number" min="1" required></label>
+                        </div>
+                        <div class="button-row">
+                            <button class="primary-button" type="submit">Save Settings</button>
+                            <span id="forecastSettingsMessage" class="inline-message" role="status"></span>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- STOCK FILLER AND REPLENISHMENT -->
+            <section class="page" id="page-replenishment">
+                <div class="page-intro">
+                    <h1 id="replenishmentHeading">Replenishment Dashboard</h1>
+                    <p id="replenishmentDescription">Monitor and complete low-stock refill tasks.</p>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-card"><span>Pending Tasks</span><strong id="refillPending">0</strong><small>Waiting to be started</small></div>
+                    <div class="stat-card"><span>In Progress</span><strong id="refillInProgress">0</strong><small>Currently being refilled</small></div>
+                    <div class="stat-card"><span>Completed Today</span><strong id="refillCompletedToday">0</strong><small>Tasks finished today</small></div>
+                    <div class="stat-card"><span>Units Replenished Today</span><strong id="refillUnitsToday">0</strong><small>Confirmed stock additions</small></div>
+                </div>
+                <div class="panel">
+                    <div class="panel-heading task-toolbar">
+                        <div>
+                            <h3>Replenishment Tasks</h3>
+                            <p id="replenishmentTaskHint">Tasks are generated automatically when stock falls below its minimum.</p>
+                        </div>
+                        <button class="secondary-button" id="refreshReplenishment" type="button">Refresh</button>
+                    </div>
+                    <div class="task-filters">
+                        <label for="taskSearch">Search product or location</label>
+                        <input id="taskSearch" type="search" placeholder="Product, SKU, barcode, aisle, rack, bin">
+                        <label for="taskStatusFilter">Task status</label>
+                        <select id="taskStatusFilter">
+                            <option value="ALL">All statuses</option>
+                            <option value="PENDING">Pending</option>
+                            <option value="IN_PROGRESS">In progress</option>
+                            <option value="COMPLETED">Completed</option>
+                        </select>
+                    </div>
+                    <div id="replenishmentMessage" class="inline-message" role="status"></div>
+                    <div id="replenishmentTaskList" class="task-list">
+                        <p class="empty-state">Loading replenishment tasks...</p>
+                    </div>
+                </div>
+                <div id="refillWorkflow" class="panel refill-workflow" hidden>
+                    <div class="panel-heading">
+                        <div>
+                            <h3>Verify Product and Confirm Refill</h3>
+                            <p>Scan the expected product before entering the quantity added.</p>
+                        </div>
+                        <span id="refillTaskStatus" class="status-pill">IN_PROGRESS</span>
+                    </div>
+                    <div class="refill-location-card">
+                        <strong id="refillProductName">Product</strong>
+                        <p id="refillProductSku" class="muted"></p>
+                        <div class="location-grid">
+                            <div><span>AISLE</span><strong id="refillAisle">-</strong></div>
+                            <div><span>RACK</span><strong id="refillRack">-</strong></div>
+                            <div><span>BIN</span><strong id="refillBin">-</strong></div>
+                        </div>
+                        <p>Barcode to verify: <strong id="refillExpectedBarcode"></strong></p>
+                        <p>Stock at task creation: <strong id="refillCurrentStock"></strong></p>
+                        <p>Suggested refill: <strong id="refillSuggestedQuantity"></strong> units</p>
+                    </div>
+                    <div class="content-grid refill-grid">
+                        <div>
+                            <h3>Barcode Scanner</h3>
+                            <p class="muted">Allow camera access and scan the product barcode.</p>
+                            <div id="refillReader"></div>
+                            <div class="button-row">
+                                <button class="primary-button" id="startRefillScanner" type="button">Start Scanner</button>
+                                <button class="secondary-button" id="stopRefillScanner" type="button">Stop Scanner</button>
+                            </div>
+                            <div id="refillScanResult" class="inline-message" role="status">Barcode verification required.</div>
+                        </div>
+                        <div>
+                            <label for="refillQuantity">Actual quantity added</label>
+                            <input id="refillQuantity" type="number" min="1" step="1" placeholder="Enter units added" disabled>
+                            <button class="primary-button confirm-refill-button" id="confirmRefill" type="button" disabled>Confirm Refill</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- USER ACCOUNT MANAGEMENT -->
+            <section class="page" id="page-users">
+                <div class="page-intro">
+                    <h1>User Accounts</h1>
+                    <p>Create accounts for warehouse managers, pickers, and stock fillers.</p>
+                </div>
+                <div class="content-grid">
+                    <form id="createUserForm" class="panel narrow-panel">
+                        <h3>Create User</h3>
+                        <label for="newUsername">Username</label>
+                        <input id="newUsername" required minlength="3" maxlength="32" autocomplete="off">
+                        <label for="newUserRole">Role</label>
+                        <select id="newUserRole">
+                            <option value="stock_filler">Stock Filler</option>
+                            <option value="picker">Picker</option>
+                            <option value="admin">Admin / Manager</option>
+                        </select>
+                        <label for="newUserPassword">Password (at least 12 characters)</label>
+                        <input id="newUserPassword" type="password" required minlength="12" maxlength="128" autocomplete="new-password">
+                        <div class="button-row">
+                            <button class="primary-button" type="submit">Create Account</button>
+                        </div>
+                        <div id="userCreateMessage" class="inline-message" role="status"></div>
+                    </form>
+                    <div class="panel">
+                        <div class="panel-heading">
+                            <h3>Existing Users</h3>
+                            <button class="secondary-button" id="refreshUsers" type="button">Refresh</button>
+                        </div>
+                        <div id="userList" class="stack-list">Loading users...</div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+</div>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="script.js"></script>
+</body>
+</html>

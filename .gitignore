@@ -1,0 +1,27 @@
+# Python environments and generated files
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Local databases and backups
+*.db
+*.sqlite
+*.sqlite3
+
+# Generated project artifacts
+.dist/
+.deepeval/
+*.log
+
+# Machine-specific editor settings
+.vscode/launch.json
+
+# Operating system files
+.DS_Store
+Thumbs.db
