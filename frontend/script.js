@@ -138,7 +138,11 @@ byId("authForm")?.addEventListener("submit", async event => {
         await enterApplication(data.user, data.access_token);
     } catch (error) {
         console.error("Authentication error:", error);
-        showMessage("Unable to connect to the backend.", "error", "authMessage");
+        showMessage(
+            "Unable to connect to the backend. It may be waking up on Render (up to a minute) — please try again.",
+            "error",
+            "authMessage"
+        );
     }
 });
 
@@ -236,24 +240,41 @@ byId("menuToggle")?.addEventListener("click", () => {
 // BACKEND CONNECTION
 // --------------------------------------------------
 
-async function checkBackend() {
-    try {
-        const response = await fetch(`${API_URL}/health`);
-        const status = byId("connectionStatus");
+async function checkBackend(attempt = 0) {
+    // Render free tier sleeps when idle; first request can take ~50s to wake.
+    const TIMEOUT_MS = 60000;
+    const MAX_ATTEMPTS = 3;
+    const status = byId("connectionStatus");
 
-        if (!response.ok) throw new Error("Backend unavailable");
+    if (status && attempt > 0) {
+        status.textContent = `Waking backend... (try ${attempt + 1})`;
+        status.className = "";
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+
+    try {
+        const response = await fetch(`${API_URL}/health`, { signal: controller.signal });
+        clearTimeout(timer);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
         if (status) {
             status.textContent = "Connected";
             status.className = "connection-good";
         }
+        return true;
     } catch (error) {
-        const status = byId("connectionStatus");
-
+        clearTimeout(timer);
+        if (attempt < MAX_ATTEMPTS - 1) {
+            await new Promise(resolve => setTimeout(resolve, 5000));
+            return checkBackend(attempt + 1);
+        }
         if (status) {
-            status.textContent = "Disconnected";
+            status.textContent = "Disconnected — backend unreachable";
             status.className = "connection-bad";
         }
+        return false;
     }
 }
 
