@@ -1,5 +1,7 @@
 
-const API_URL = "https://smartpick-ai-backend.onrender.com";
+const API_URL = ["localhost", "127.0.0.1"].includes(window.location.hostname)
+    ? "http://127.0.0.1:8000"
+    : "https://smartpick-ai-backend.onrender.com";
 
 let authToken = sessionStorage.getItem("smartpickAccessToken");
 let currentUser = null;
@@ -83,6 +85,9 @@ function configureNavigation(role) {
     document.querySelectorAll(".nav-link[data-roles]").forEach(button => {
         const allowedRoles = button.dataset.roles.split(",");
         button.hidden = !allowedRoles.includes(role);
+    });
+    document.querySelectorAll('[data-go="picking"]').forEach(button => {
+        button.hidden = role !== "picker";
     });
     setText("currentUserLabel", `${currentUser.username} · ${role.replace("_", " ")}`);
     setText("pageTitle", role === "stock_filler" ? "Replenishment Dashboard" : "Dashboard");
@@ -356,20 +361,25 @@ async function processOrder() {
             throw new Error("Backend did not return an order ID.");
         }
 
-        currentPickingList = data.picking_list || [];
-
-        renderPickingList(currentPickingList);
-        renderRoute(currentPickingList);
-
-        setText("currentOrderId", `#${currentOrderId}`);
-
-        showMessage(
-            `Order #${currentOrderId} created successfully.`,
-            "success",
-            "orderMessage"
-        );
-
-        showPage("route");
+        if (currentUser?.role === "picker") {
+            currentPickingList = data.picking_list || [];
+            renderPickingList(currentPickingList);
+            renderRoute(currentPickingList);
+            setText("currentOrderId", `#${currentOrderId}`);
+            showMessage(
+                `Order #${currentOrderId} created successfully.`,
+                "success",
+                "orderMessage"
+            );
+            showPage("route");
+        } else {
+            currentPickingList = [];
+            showMessage(
+                `Order #${currentOrderId} created. It is ready for a picker.`,
+                "success",
+                "orderMessage"
+            );
+        }
 
         if (currentUser?.role === "admin") await refreshInventory();
         await refreshOrderHistory();
@@ -849,10 +859,12 @@ async function refreshOrderHistory() {
                 )
             );
 
-            const button = makeElement("button", "secondary-button", "View / Resume");
-            button.addEventListener("click", () => loadOrder(orderId));
-
-            row.append(info, button);
+            row.appendChild(info);
+            if (currentUser?.role === "picker") {
+                const button = makeElement("button", "secondary-button", "View / Resume");
+                button.addEventListener("click", () => loadOrder(orderId));
+                row.appendChild(button);
+            }
             container.appendChild(row);
         });
 
@@ -868,6 +880,8 @@ async function refreshOrderHistory() {
 // --------------------------------------------------
 
 async function loadOrder(orderId) {
+    if (currentUser?.role !== "picker") return;
+
     try {
         const response = await apiFetch(`/orders/${orderId}`);
         const data = await response.json();
@@ -1127,10 +1141,12 @@ async function refreshRecentOrders() {
                 makeElement("p", "", `${order.status || "-"} | ${order.picked_items ?? 0}/${order.total_items ?? 0} picked`)
             );
 
-            const button = makeElement("button", "text-button", "View");
-            button.addEventListener("click", () => loadOrder(id));
-
-            row.append(info, button);
+            row.appendChild(info);
+            if (currentUser?.role === "picker") {
+                const button = makeElement("button", "text-button", "View");
+                button.addEventListener("click", () => loadOrder(id));
+                row.appendChild(button);
+            }
             container.appendChild(row);
         });
 
@@ -2161,9 +2177,9 @@ async function refreshUsers() {
         const data = await response.json();
         if (!response.ok) throw new Error(data.detail || "Unable to load users");
         const container = byId("userList");
-        container.innerHTML = "";
+        container.replaceChildren();
         (data.users || []).forEach(user => {
-            const row = makeElement("div", "stack-item");
+            const row = makeElement("article", "stack-item user-account-item");
             const info = makeElement("div");
             info.appendChild(makeElement("strong", "", user.username));
             info.appendChild(makeElement(
@@ -2171,7 +2187,67 @@ async function refreshUsers() {
                 "",
                 `${user.role.replace("_", " ")} · Created ${user.created_at}`
             ));
-            row.appendChild(info);
+
+            const form = makeElement("form", "user-edit-form");
+            const usernameInput = document.createElement("input");
+            usernameInput.type = "text";
+            usernameInput.name = "username";
+            usernameInput.value = user.username;
+            usernameInput.required = true;
+            usernameInput.minLength = 3;
+            usernameInput.maxLength = 32;
+            usernameInput.autocomplete = "off";
+
+            const usernameField = makeElement("div", "user-edit-field");
+            const usernameLabel = makeElement("label", "", "Username");
+            usernameLabel.htmlFor = `editUsername-${user.user_id}`;
+            usernameInput.id = usernameLabel.htmlFor;
+            usernameField.append(usernameLabel, usernameInput);
+
+            const roleSelect = document.createElement("select");
+            roleSelect.name = "role";
+            roleSelect.disabled = user.user_id === currentUser.user_id;
+            [
+                ["admin", "Admin / Manager"],
+                ["picker", "Picker"],
+                ["stock_filler", "Stock Filler"]
+            ].forEach(([value, label]) => {
+                const option = document.createElement("option");
+                option.value = value;
+                option.textContent = label;
+                option.selected = user.role === value;
+                roleSelect.appendChild(option);
+            });
+            const roleField = makeElement("div", "user-edit-field");
+            const roleLabel = makeElement("label", "", "Role");
+            roleLabel.htmlFor = `editRole-${user.user_id}`;
+            roleSelect.id = roleLabel.htmlFor;
+            roleField.append(roleLabel, roleSelect);
+
+            const passwordInput = document.createElement("input");
+            passwordInput.type = "password";
+            passwordInput.name = "password";
+            passwordInput.minLength = 12;
+            passwordInput.maxLength = 128;
+            passwordInput.autocomplete = "new-password";
+            passwordInput.placeholder = "Leave blank to keep unchanged";
+            const passwordField = makeElement("div", "user-edit-field");
+            const passwordLabel = makeElement("label", "", "Set new password");
+            passwordLabel.htmlFor = `editPassword-${user.user_id}`;
+            passwordInput.id = passwordLabel.htmlFor;
+            passwordField.append(passwordLabel, passwordInput);
+
+            const actions = makeElement("div", "user-edit-actions");
+            const saveButton = makeElement("button", "primary-button", "Save Changes");
+            saveButton.type = "submit";
+            const message = makeElement("div", "inline-message");
+            message.id = `userEditMessage-${user.user_id}`;
+            message.setAttribute("role", "status");
+            actions.append(saveButton, message);
+
+            form.append(usernameField, roleField, passwordField, actions);
+            form.addEventListener("submit", event => updateUser(event, user));
+            row.append(info, form);
             container.appendChild(row);
         });
         if (!data.users?.length) {
@@ -2181,6 +2257,49 @@ async function refreshUsers() {
         console.error("User list error:", error);
         const container = byId("userList");
         if (container) container.textContent = "Unable to load user accounts.";
+    }
+}
+
+async function updateUser(event, user) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const password = form.elements.namedItem("password").value;
+    const request = {
+        username: form.elements.namedItem("username").value.trim()
+    };
+    const role = form.elements.namedItem("role");
+    if (!role.disabled) request.role = role.value;
+    if (password) request.password = password;
+
+    try {
+        const response = await apiFetch(`/users/${user.user_id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(request)
+        });
+        const data = await response.json();
+        if (!response.ok) {
+            showMessage(
+                data.detail || "Unable to update account.",
+                "error",
+                `userEditMessage-${user.user_id}`
+            );
+            return;
+        }
+        password && (form.elements.namedItem("password").value = "");
+        await refreshUsers();
+        showMessage(
+            `Account ${data.username} updated.`,
+            "success",
+            "usersMessage"
+        );
+    } catch (error) {
+        console.error("User update error:", error);
+        showMessage(
+            "Unable to update account.",
+            "error",
+            `userEditMessage-${user.user_id}`
+        );
     }
 }
 

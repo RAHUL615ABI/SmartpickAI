@@ -878,6 +878,43 @@ select {
     flex-shrink: 0;
 }
 
+.user-account-item {
+    display: block;
+}
+
+.user-edit-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 14px;
+    margin-top: 12px;
+}
+
+.user-edit-field {
+    min-width: 0;
+}
+
+.user-edit-field label {
+    margin: 10px 0 6px;
+}
+
+.user-edit-field input,
+.user-edit-field select {
+    width: 100%;
+}
+
+.user-edit-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+}
+
+.user-edit-actions .inline-message {
+    margin: 0;
+}
+
 .empty-state {
     color: var(--muted);
     font-size: 13px;
@@ -1092,6 +1129,14 @@ select {
 }
 
 @media (max-width: 720px) {
+    .user-edit-form {
+        grid-template-columns: 1fr;
+    }
+
+    .user-edit-actions {
+        grid-column: auto;
+    }
+
     .sidebar {
         transform: translateX(-100%);
         transition: transform .25s;

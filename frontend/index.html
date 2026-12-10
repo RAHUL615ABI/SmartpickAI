@@ -43,10 +43,10 @@
             <button class="nav-link" data-page="orders" data-roles="admin,picker">
                 <span>＋</span> Customer Orders
             </button>
-            <button class="nav-link" data-page="route" data-roles="admin,picker">
+            <button class="nav-link" data-page="route" data-roles="picker">
                 <span>⇢</span> Route Optimization
             </button>
-            <button class="nav-link" data-page="picking" data-roles="admin,picker">
+            <button class="nav-link" data-page="picking" data-roles="picker">
                 <span>▣</span> Barcode Picking
             </button>
             <button class="nav-link" data-page="summary" data-roles="admin,picker">
@@ -212,8 +212,8 @@
                     <ol class="instruction-list">
                         <li>Enter the product SKUs and quantities.</li>
                         <li>Click Process Customer Order.</li>
-                        <li>Review the optimized route.</li>
-                        <li>Continue to Barcode Picking.</li>
+                        <li>Pickers can review the optimized route from their order list.</li>
+                        <li>Pickers scan and confirm items in Barcode Picking.</li>
                     </ol>
                 </div>
             </section>
@@ -761,7 +761,7 @@
             <section class="page" id="page-users">
                 <div class="page-intro">
                     <h1>User Accounts</h1>
-                    <p>Create accounts for warehouse managers, pickers, and stock fillers.</p>
+                    <p>Create and edit warehouse accounts. Existing passwords cannot be viewed; set a new password to reset one.</p>
                 </div>
                 <div class="content-grid">
                     <form id="createUserForm" class="panel narrow-panel">
@@ -786,6 +786,7 @@
                             <h3>Existing Users</h3>
                             <button class="secondary-button" id="refreshUsers" type="button">Refresh</button>
                         </div>
+                        <div id="usersMessage" class="inline-message" role="status"></div>
                         <div id="userList" class="stack-list">Loading users...</div>
                     </div>
                 </div>
