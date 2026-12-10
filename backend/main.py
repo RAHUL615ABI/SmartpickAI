@@ -34,7 +34,11 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["https://smartpickai-6n0j.netlify.app"],
+    allow_origins=[
+        "https://smartpickai-6n0j.netlify.app",
+        "http://localhost:5500",
+        "http://127.0.0.1:5500",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -732,6 +736,12 @@ class CreateUserRequest(BaseModel):
     role: str
 
 
+class UpdateUserRequest(BaseModel):
+    username: Optional[str] = Field(default=None, min_length=3, max_length=32)
+    password: Optional[str] = Field(default=None, min_length=12, max_length=128)
+    role: Optional[str] = None
+
+
 class RefillRequest(BaseModel):
     barcode: str = Field(min_length=1, max_length=128)
     quantity: int = Field(gt=0, strict=True)
@@ -1337,6 +1347,80 @@ def create_user(
         raise
     return dict(created)
 
+
+@app.put("/users/{user_id}")
+def update_user(
+    user_id: int,
+    request: UpdateUserRequest,
+    user: dict = Depends(require_roles("admin"))
+):
+    if user_id <= 0:
+        raise HTTPException(status_code=404, detail="User not found")
+    if request.username is None and request.role is None and request.password is None:
+        raise HTTPException(status_code=400, detail="No user changes were provided")
+
+    username = request.username.strip() if request.username is not None else None
+    if request.username is not None and not username:
+        raise HTTPException(status_code=400, detail="Username cannot be blank")
+    if request.role is not None and request.role not in {
+        "admin", "picker", "stock_filler"
+    }:
+        raise HTTPException(status_code=400, detail="Unsupported user role")
+    if user_id == user["user_id"] and request.role not in (None, "admin"):
+        raise HTTPException(status_code=400, detail="You cannot change your own admin role")
+
+    updates = []
+    values = []
+    if username is not None:
+        updates.append("username = ?")
+        values.append(username)
+    if request.role is not None:
+        updates.append("role = ?")
+        values.append(request.role)
+    if request.password is not None:
+        updates.append("password_hash = ?")
+        values.append(hash_password(request.password))
+
+    try:
+        with get_connection() as connection:
+            target = connection.execute(
+                "SELECT user_id, username, role FROM users WHERE user_id = ?",
+                (user_id,)
+            ).fetchone()
+            if target is None:
+                raise HTTPException(status_code=404, detail="User not found")
+            if target["role"] == "admin" and request.role not in (None, "admin"):
+                admin_count = connection.execute(
+                    "SELECT COUNT(*) FROM users WHERE role = 'admin'"
+                ).fetchone()[0]
+                if admin_count <= 1:
+                    raise HTTPException(
+                        status_code=409,
+                        detail="At least one admin account must remain"
+                    )
+
+            values.append(user_id)
+            connection.execute(
+                f"UPDATE users SET {', '.join(updates)} WHERE user_id = ?",
+                values
+            )
+            updated = connection.execute("""
+                SELECT user_id, username, role, created_at
+                FROM users WHERE user_id = ?
+            """, (user_id,)).fetchone()
+    except sqlite3.IntegrityError as error:
+        if "users.username" in str(error).lower() or "unique" in str(error).lower():
+            raise HTTPException(status_code=409, detail="Username already exists")
+        raise
+
+    if request.password is not None:
+        for token, session in list(active_sessions.items()):
+            if session["user_id"] == user_id:
+                active_sessions.pop(token, None)
+
+    return dict(updated)
+
+
 # --------------------------------------------------
 # GET ALL PRODUCTS
 # --------------------------------------------------
@@ -1429,7 +1513,7 @@ def get_low_stock(user: dict = Depends(require_roles("admin"))):
 @app.post("/scan")
 def scan_barcode(
     scan: BarcodeScan,
-    user: dict = Depends(require_roles("admin", "picker"))
+    user: dict = Depends(require_roles("picker"))
 ):
     del user
 
@@ -1471,8 +1555,6 @@ def create_order(
     order: CustomerOrder,
     user: dict = Depends(require_roles("admin", "picker"))
 ):
-    del user
-
     if not order.items:
         raise HTTPException(
             status_code=400,
@@ -1541,15 +1623,17 @@ def create_order(
                 item["bin"]
             ))
 
-    return {
+    result = {
         "success": True,
         "message": "Order processed and saved successfully",
         "order_id": order_id,
         "status": "PENDING",
         "total_products": len(optimized_list),
-        "total_items": sum(item["quantity"] for item in optimized_list),
-        "picking_list": optimized_list
+        "total_items": sum(item["quantity"] for item in optimized_list)
     }
+    if user["role"] == "picker":
+        result["picking_list"] = optimized_list
+    return result
 
 
 # --------------------------------------------------
@@ -1561,7 +1645,7 @@ def create_order(
 @app.post("/pick")
 def confirm_pick(
     pick: PickRequest,
-    user: dict = Depends(require_roles("admin", "picker"))
+    user: dict = Depends(require_roles("picker"))
 ):
     with get_connection() as connection:
 
@@ -1737,7 +1821,7 @@ def get_orders(user: dict = Depends(require_roles("admin", "picker"))):
 @app.get("/orders/{order_id}")
 def get_order(
     order_id: int,
-    user: dict = Depends(require_roles("admin", "picker"))
+    user: dict = Depends(require_roles("picker"))
 ):
     del user
 
