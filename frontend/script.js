@@ -240,15 +240,24 @@ byId("menuToggle")?.addEventListener("click", () => {
 // BACKEND CONNECTION
 // --------------------------------------------------
 
+function setConnectionStatus(text, className = "") {
+    // Sidebar indicator (after sign-in) and login-screen indicator (before sign-in).
+    ["connectionStatus", "authConnectionStatus"].forEach(id => {
+        const el = byId(id);
+        if (el) {
+            el.textContent = text;
+            el.className = className;
+        }
+    });
+}
+
 async function checkBackend(attempt = 0) {
     // Render free tier sleeps when idle; first request can take ~50s to wake.
     const TIMEOUT_MS = 60000;
     const MAX_ATTEMPTS = 3;
-    const status = byId("connectionStatus");
 
-    if (status && attempt > 0) {
-        status.textContent = `Waking backend... (try ${attempt + 1})`;
-        status.className = "";
+    if (attempt > 0) {
+        setConnectionStatus(`Waking backend... (try ${attempt + 1})`);
     }
 
     const controller = new AbortController();
@@ -259,10 +268,7 @@ async function checkBackend(attempt = 0) {
         clearTimeout(timer);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
-        if (status) {
-            status.textContent = "Connected";
-            status.className = "connection-good";
-        }
+        setConnectionStatus("Connected", "connection-good");
         return true;
     } catch (error) {
         clearTimeout(timer);
@@ -270,10 +276,7 @@ async function checkBackend(attempt = 0) {
             await new Promise(resolve => setTimeout(resolve, 5000));
             return checkBackend(attempt + 1);
         }
-        if (status) {
-            status.textContent = "Disconnected — backend unreachable";
-            status.className = "connection-bad";
-        }
+        setConnectionStatus("Disconnected — backend unreachable", "connection-bad");
         return false;
     }
 }
@@ -2218,6 +2221,8 @@ async function createUser(event) {
 // --------------------------------------------------
 
 document.addEventListener("DOMContentLoaded", async () => {
+    // Show connection status on the login screen too, not only after sign-in.
+    checkBackend();
     try {
         const statusResponse = await fetch(`${API_URL}/auth/status`);
         const status = await statusResponse.json();

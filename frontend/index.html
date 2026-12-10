@@ -20,6 +20,11 @@
         <input id="authPassword" name="password" type="password" autocomplete="current-password" required minlength="1" maxlength="128">
         <button id="authSubmit" class="primary-button auth-submit" type="submit">Sign in</button>
         <div id="authMessage" class="inline-message" role="status"></div>
+        <div class="auth-connection" role="status">
+            <span class="status-dot" aria-hidden="true"></span>
+            Backend connection
+            <strong id="authConnectionStatus">Checking...</strong>
+        </div>
     </form>
 </section>
 

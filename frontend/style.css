@@ -1069,6 +1069,28 @@ select {
     color: #ff9a9a;
 }
 
+.auth-connection {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    color: #64748b;
+    font-size: 13px;
+}
+
+.auth-connection strong {
+    display: block;
+    margin-top: 4px;
+    margin-left: 15px;
+}
+
+.auth-connection .connection-good {
+    color: #15803d;
+}
+
+.auth-connection .connection-bad {
+    color: #b91c1c;
+}
+
 @media (max-width: 1050px) {
     .stats-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
