@@ -1,7 +1,7 @@
-
 const API_URL = ["localhost", "127.0.0.1"].includes(window.location.hostname)
-    ? "http://127.0.0.1:8000"
-    : "https://smartpick-ai-backend.onrender.com";
+    ? "http://127.0.0.1:8001"
+    : "https://smartpickai-1.onrender.com";
+
 
 let authToken = sessionStorage.getItem("smartpickAccessToken");
 let currentUser = null;
